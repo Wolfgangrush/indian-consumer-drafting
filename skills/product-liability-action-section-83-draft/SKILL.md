@@ -16,7 +16,7 @@ case_type_line: PRODUCT LIABILITY ACTION UNDER SECTION 83 READ WITH SECTIONS 82,
 case_short_code: PROD_LIAB_ACTION
 case_number_prefix: C.C.
 pleading_type: Product Liability Action
-typical_forum: District / State Commission / NCDRC (per pecuniary tier of compensation claimed)
+typical_forum: District / State Commission / NCDRC (per pecuniary tier of the value of goods or services paid as consideration)
 typical_parties: Complainant (harmed person — buyer or end-user) + Opposite Party No. 1 (Product Manufacturer — Section 84 strand) + Opposite Party No. 2 (Product Service Provider — Section 85 strand, where engaged) + Opposite Party No. 3 (Product Seller — Section 86 strand)
 statutory_opening: "This Product Liability Action is filed under Section 83 read with Sections 82, 84, 85, 86 and 87 of the Consumer Protection Act 2019, against the Product Manufacturer / Product Service Provider / Product Seller for compensation in respect of the harm caused to the Complainant by the defective product particularised hereinafter."
 ground_clauses:

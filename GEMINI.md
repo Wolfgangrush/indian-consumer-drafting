@@ -2,7 +2,7 @@
 
 > Gemini CLI hierarchical context file. Auto-loaded when `gemini` runs from this folder. Mirrors the operational contract of `.claude/` so the pipeline behaves identically whether the LLM brain is Claude or Gemini.
 
-**Plugin:** `indian-consumer-drafting` · **Forum:** District CDRC (claims up to ₹1 crore) / State CDRC (₹1-10 crore) / National CDRC (above ₹10 crore) under CPA 2019 · **Publisher:** wolfgang_rush · **License:** MIT
+**Plugin:** `indian-consumer-drafting` · **Forum:** District CDRC (consideration paid up to ₹50 lakh) / State CDRC (above ₹50 lakh up to ₹2 crore) / National CDRC (above ₹2 crore) under CPA 2019 read with the 2021 Jurisdiction Rules · **Publisher:** wolfgang_rush · **License:** MIT
 
 ---
 

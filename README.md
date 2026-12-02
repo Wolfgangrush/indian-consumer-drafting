@@ -25,7 +25,7 @@ Visit the live site: [wolfgangrush.github.io](https://wolfgangrush.github.io)
 >
 > This software generates assistive drafts and suggestions only. Every legal claim, citation, statute reference, procedural step, deadline calculation, and ground of relief must be independently verified by a qualified human practitioner before filing, advising a client, or relying on the output. The publisher accepts no liability for outputs used without verification.
 
-> 🛡️ **Privacy primitive — Reader agent invokes the gateway:** This drafting plugin's **Reader agent** (the first agent in the 6-agent pipeline) calls [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) (MIT · wolfgang_rush) on the user's case folder BEFORE any cloud-LLM call. Real client names · government IDs · case numbers · phone numbers · currency amounts are replaced with placeholders (`[PERSON_1]` · `[AADHAAR_1]` · `[CASE_NO_1]` · etc.) in a session-scoped in-memory token map that never touches disk. Downstream agents (Format · Drafter · Verifier · Refiner) work entirely on the sanitized text. The **Overseer agent** (the final agent) calls `desanitize()` to restore real values in the final pleading before it reaches the file system. Cloud LLM vendors never see your client's real PII.
+> ⚠️ **Privacy & confidentiality notice:** This plugin does **not** pseudonymise or redact documents automatically. The case documents you load (including `case-facts.md` and `case-config.md`) are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures. The `[Placeholder]` labels in `case-facts.md` are a drafting aid, **NOT** a privacy control. If client or patient confidentiality requires it, remove or mask client identifiers before loading documents into your case folder; you can use the separate [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) repository by hand for that as an optional manual step.
 
 
 ## 🚀 Install — wolfgang_rush marketplace
@@ -54,7 +54,7 @@ This plugin is part of the [wolfgang_rush plugin family](https://github.com/Wolf
 5. [Your first pleading — step-by-step walkthrough](#your-first-pleading--step-by-step-walkthrough)
 6. [The `case-config.md` file](#the-case-configmd-file)
 7. [Built-in compliance disciplines](#built-in-compliance-disciplines)
-8. [Privacy firewall — extra discipline for consumer / medical content](#privacy-firewall--extra-discipline-for-consumer--medical-content)
+8. [Confidentiality and placeholder labels — handling consumer / medical content](#confidentiality-and-placeholder-labels--handling-consumer--medical-content)
 9. [Why MIT License](#why-mit-license)
 10. [Sibling plugins](#sibling-plugins)
 11. [Why this exists](#why-this-exists)
@@ -74,11 +74,11 @@ This plugin lets an Indian advocate, sitting inside the Claude Desktop applicati
 
 The pipeline is six agents running in sequence:
 
-1. **Reader** — extracts consumer case-facts (complainant, opposite parties, transaction date, purchase consideration, product or service description, deficiency event, service-failure timeline, medical-procedure record, expert opinion, prior-correspondence trail, compensation claimed) from the case folder with a per-document audit log, and applies the **consumer-specific privacy firewall** (every complainant name, every opposite-party name including manufacturer / service-provider / doctor / hospital, every product name, every invoice number, every claim figure, every patient name, every treating-doctor name, and every complaint reference number substituted with structural placeholders before downstream AI processing; the placeholder → real-value mapping is stored locally on the user's machine only).
+1. **Reader** — extracts consumer case-facts (complainant, opposite parties, transaction date, purchase consideration, product or service description, deficiency event, service-failure timeline, medical-procedure record, expert opinion, prior-correspondence trail, compensation claimed) from the case folder with a per-document audit log, using structural `[Placeholder]` labels in `case-facts.md` as a drafting aid (NOT a privacy control — loaded case documents and `case-facts.md` are sent to the AI model you use, which sees real names, numbers, and figures).
 2. **Format** — loads the case-type skill template, reads the user's `case-config.md`, and pre-substitutes Commission name / case-number prefix / fee / statutory opening / limitation anchor into a `format-shell.md` ready for the Drafter.
 3. **Drafter** — writes the actual pleading. Cause Title in the correct Commission nomenclature ("District Consumer Disputes Redressal Commission" / "State Consumer Disputes Redressal Commission" / "National Consumer Disputes Redressal Commission" — the 2019 Act replaced the 1986 Act's term "Forum" with "Commission"), Memo of Parties, Statutory Opening invoking the operative section, List of Dates, Facts as numbered narrative paragraphs with inline annexure markers, Deficiency / Defect / UTP / Product-Liability / Medical-Negligence pleadings, Pecuniary and Territorial Jurisdiction, Limitation, Prayer with case-type-specific reliefs, Verification, Affidavit-in-support, Index, List of Documents, and accompanying applications.
-4. **Verifier** — anti-hallucination firewall **plus** statutory-currency check (Consumer Protection Act 1986 → 2019 transitions; *Forum* → *Commission* nomenclature; CrPC 1973 → BNSS 2023; IEA 1872 → BSA 2023; Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019) **plus** pecuniary-jurisdiction cross-check (≤ ₹1 crore / ₹1 crore to ₹10 crore / above ₹10 crore) **plus** territorial-jurisdiction check under Sections 34(2) / 47(4) / 58(2) **plus** limitation computation under Section 69 (two years from the cause-of-action date) **plus** medical-negligence pleading discipline (*Jacob Mathew* threshold + *V.P. Shantha* inclusion + *Martin F. D'Souza* expert-opinion safeguard + *Kusum Sharma* balanced-standard direction) **plus** product-liability pleading discipline (Sections 82 to 87 — manufacturer / product service provider / product seller liability mapping) **plus** unfair-trade-practice ingredient discipline under Section 2(47) **plus** notice-of-defect / notice-of-deficiency trajectory check.
-5. **Refiner** — applies Verifier flags, polishes language to formal Indian Commission register, enforces internal numbering and annexure-cross-reference consistency, strips AI-style markers, and re-substitutes real party names, real product particulars, real invoice numbers, real medical-procedure particulars, and real compensation figures into the final `.docx` (strictly on the user's local machine — the underlying AI never holds real values).
+4. **Verifier** — anti-hallucination firewall **plus** statutory-currency check (Consumer Protection Act 1986 → 2019 transitions; *Forum* → *Commission* nomenclature; CrPC 1973 → BNSS 2023; IEA 1872 → BSA 2023; Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019) **plus** pecuniary-jurisdiction cross-check based on value of goods or services paid as consideration (District ≤ ₹50 lakh / State above ₹50 lakh to ₹2 crore / NCDRC above ₹2 crore per the 2021 Jurisdiction Rules) **plus** territorial-jurisdiction check under Sections 34(2) / 47(4) / 58(2) **plus** limitation computation under Section 69 (two years from the cause-of-action date) **plus** medical-negligence pleading discipline (*Jacob Mathew* threshold + *V.P. Shantha* inclusion + *Martin F. D'Souza* expert-opinion safeguard + *Kusum Sharma* balanced-standard direction) **plus** product-liability pleading discipline (Sections 82 to 87 — manufacturer / product service provider / product seller liability mapping) **plus** unfair-trade-practice ingredient discipline under Section 2(47) **plus** notice-of-defect / notice-of-deficiency trajectory check.
+5. **Refiner** — applies Verifier flags, polishes language to formal Indian Commission register, enforces internal numbering and annexure-cross-reference consistency, strips AI-style markers, and resolves `[Placeholder]` labels into real party names, product particulars, invoice numbers, medical-procedure particulars, and compensation figures in `draft-v2.md` / `draft-v2.docx` using `case-facts.md` (an LLM drafting step, not a local-only privacy boundary).
 6. **Overseer** — reads the polished draft with an opposing-counsel lens (opposite-party's counsel for a complainant's pleading; complainant's counsel for an opposite party's reply or written version; the manufacturer's counsel for a product-liability defence; the hospital's counsel for a medical-negligence defence). Flags weak deficiency narrative, missing *Jacob Mathew* threshold pleading, missing expert opinion in a medical-negligence complaint, broken Section 69 limitation, weak prayer, internal contradictions, *Spring Meadows Hospital* / *Achutrao Haribhau Khodwa* line on medical service / nurse vicarious liability, *Lucknow Development Authority v. M.K. Gupta* on consumer status of an applicant against a statutory authority, *Common Cause* on Advance Medical Directives.
 
 The output is what an advocate would put before the Commission for filing — **not a template. Not a checklist. A pleading** — ready for the advocate's review, professional verification, signature, fee, and filing.
@@ -91,15 +91,15 @@ The plugin ships with ten case-type skills, each covering a distinct consumer / 
 
 ### 1. `district-commission-complaint-section-35-draft`
 
-**Statutory authority:** Consumer Protection Act 2019 — Section 34 (jurisdiction of the District Commission) + Section 35 (filing of complaint; manner) + Section 36 (procedure on admission) + Section 38 (procedure on admission of complaint) + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** consumer complaint for deficiency of service / defective goods / unfair trade practice where the value of the goods or services paid as consideration does not exceed ₹1 crore (pecuniary tier as amended by the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021 — verify the current threshold). **Output:** complete complaint with Cause Title in District Commission nomenclature, Section 35 statutory opening, Memo of Parties, List of Dates, Facts paragraphs anchored to purchase / service / deficiency annexures, Cause of Action, Pecuniary and Territorial Jurisdiction (Section 34(2)), Limitation (Section 69), Prayer with refund / replacement / compensation / interest / costs, accompanying applications.
+**Statutory authority:** Consumer Protection Act 2019 — Section 34 (jurisdiction of the District Commission) + Section 35 (filing of complaint; manner) + Section 36 (procedure on admission) + Section 38 (procedure on admission of complaint) + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** consumer complaint for deficiency of service / defective goods / unfair trade practice where the value of the goods or services paid as consideration does not exceed ₹50 lakh (reduced from ₹1 crore by the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021 — verify the current threshold). **Output:** complete complaint with Cause Title in District Commission nomenclature, Section 35 statutory opening, Memo of Parties, List of Dates, Facts paragraphs anchored to purchase / service / deficiency annexures, Cause of Action, Pecuniary and Territorial Jurisdiction (Section 34(2)), Limitation (Section 69), Prayer with refund / replacement / compensation / interest / costs, accompanying applications.
 
 ### 2. `state-commission-complaint-section-47-draft`
 
-**Statutory authority:** Consumer Protection Act 2019 — Section 47 (jurisdiction of the State Commission, including original and appellate jurisdiction) + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** original complaint before the State Commission where the value of the consideration exceeds ₹1 crore but does not exceed ₹10 crore. **Output:** complete complaint with Cause Title in State Commission nomenclature, Section 47 statutory opening, full pleadings, Pecuniary and Territorial Jurisdiction (Section 47(1)(a)(i) and Section 47(4)), Prayer, accompanying applications.
+**Statutory authority:** Consumer Protection Act 2019 — Section 47 (jurisdiction of the State Commission, including original and appellate jurisdiction) + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** original complaint before the State Commission where the value of the goods or services paid as consideration exceeds ₹50 lakh but does not exceed ₹2 crore (per the 2021 Jurisdiction Rules). **Output:** complete complaint with Cause Title in State Commission nomenclature, Section 47 statutory opening, full pleadings, Pecuniary and Territorial Jurisdiction (Section 47(1)(a)(i) and Section 47(4)), Prayer, accompanying applications.
 
 ### 3. `ncdrc-complaint-section-58-draft`
 
-**Statutory authority:** Consumer Protection Act 2019 — Section 58 (jurisdiction of the National Commission, including original / appellate / revisional jurisdiction) + NCDRC (Practice and Procedure) Regulations + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** original complaint before the NCDRC where the value of the consideration exceeds ₹10 crore. **Output:** complete complaint with Cause Title in NCDRC nomenclature, Section 58 statutory opening, full pleadings, Pecuniary and Territorial Jurisdiction (Section 58(1)(a)(i) and Section 58(2)), Prayer, accompanying applications. **NCDRC Practice Direction discipline** enforced — Memo of Parties on a separate sheet, Index with running paragraph anchors, List of Dates immediately following the Cause Title.
+**Statutory authority:** Consumer Protection Act 2019 — Section 58 (jurisdiction of the National Commission, including original / appellate / revisional jurisdiction) + NCDRC (Practice and Procedure) Regulations + the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020. **Use case:** original complaint before the NCDRC where the value of the goods or services paid as consideration exceeds ₹2 crore (per the 2021 Jurisdiction Rules). **Output:** complete complaint with Cause Title in NCDRC nomenclature, Section 58 statutory opening, full pleadings, Pecuniary and Territorial Jurisdiction (Section 58(1)(a)(i) and Section 58(2)), Prayer, accompanying applications. **NCDRC Practice Direction discipline** enforced — Memo of Parties on a separate sheet, Index with running paragraph anchors, List of Dates immediately following the Cause Title.
 
 ### 4. `medical-negligence-complaint-draft`
 
@@ -131,7 +131,7 @@ The plugin ships with ten case-type skills, each covering a distinct consumer / 
 
 ### Shared infrastructure skills
 
-- **`_drafting_common`** — anti-pollution rules, consumer-specific privacy firewall, AI-style-marker blacklist, citation discipline, **statutory currency rules** (Consumer Protection Act 1986 → 2019 transition with *Forum* → *Commission* nomenclature; CrPC → BNSS / IEA → BSA / Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019), **medical-negligence threshold rule** (*Jacob Mathew* + *Martin F. D'Souza* + *Kusum Sharma* + *V.P. Shantha*), **product-liability liability-strand map** (Sections 84 / 85 / 86), **unfair-trade-practice ingredient map** (Section 2(47) eight categories), **pecuniary-tier rule** (District ≤ ₹1 crore / State ₹1 crore to ₹10 crore / NCDRC > ₹10 crore), **territorial-jurisdiction rule** (Sections 34(2) / 47(4) / 58(2) — opposite-party residence / cause-of-action / complainant residence), **Section 69 limitation rule** (two years from cause-of-action; proviso for condonation for sufficient cause).
+- **`_drafting_common`** — anti-pollution rules, confidentiality guidance (noting that loaded documents are sent to your AI model and `[Placeholder]` labels are a drafting aid only), AI-style-marker blacklist, citation discipline, **statutory currency rules** (Consumer Protection Act 1986 → 2019 transition with *Forum* → *Commission* nomenclature; CrPC → BNSS / IEA → BSA / Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019), **medical-negligence threshold rule** (*Jacob Mathew* + *Martin F. D'Souza* + *Kusum Sharma* + *V.P. Shantha*), **product-liability liability-strand map** (Sections 84 / 85 / 86), **unfair-trade-practice ingredient map** (Section 2(47) eight categories), **pecuniary-tier rule** (District ≤ ₹50 lakh / State above ₹50 lakh to ₹2 crore / NCDRC > ₹2 crore under the 2021 Jurisdiction Rules, based on value of consideration paid), **territorial-jurisdiction rule** (Sections 34(2) / 47(4) / 58(2) — opposite-party residence / cause-of-action / complainant residence), **Section 69 limitation rule** (two years from cause-of-action; proviso for condonation for sufficient cause).
 - **`_consumer_drafting_base`** — universal Indian consumer-pleading skeleton (Cause Title, Memo of Parties, Statutory Opening, List of Dates, Facts, Deficiency / Defect / UTP / Product-Liability / Medical-Negligence pleadings, Cause of Action, Pecuniary and Territorial Jurisdiction, Limitation, Prayer, Verification, Affidavit-in-support, Index, List of Documents, accompanying applications).
 
 ---
@@ -140,11 +140,11 @@ The plugin ships with ten case-type skills, each covering a distinct consumer / 
 
 | Agent | What it reads | What it writes | Key consumer-domain specialisation |
 |---|---|---|---|
-| **`reader`** | Every file in the case folder + the case-type skill's expected annexures list | `case-facts.md` with per-document audit log + privacy-firewalled placeholder mapping in the header | Privacy firewall — substitutes complainant names + opposite-party names (manufacturer / service-provider / doctor / hospital) + product names + invoice numbers + claim figures + medical-procedure particulars + patient names + complaint reference numbers before downstream AI processing; mapping stored locally only |
+| **`reader`** | Every file in the case folder + the case-type skill's expected annexures list | `case-facts.md` with per-document audit log + `[Placeholder]` labels (drafting aid only) | Uses structural `[Placeholder]` labels as a drafting aid (NOT a privacy control — loaded documents and `case-facts.md` are sent to the AI model you use) |
 | **`format`** | `case-facts.md` + `case-config.md` + case-type SKILL.md + `_consumer_drafting_base` | `format-shell.md` with Commission name / case-number-prefix / fee / statutory-opening / limitation-anchor pre-substituted | Resolves District / State / NCDRC Commission nomenclature for the Cause Title; legacy *Forum* nomenclature flagged and converted |
 | **`drafter`** | `case-facts.md` + `format-shell.md` + case-type SKILL.md + `_consumer_drafting_base` + law PDFs | `draft-v1.md` + `draft-v1.docx` | Writes Cause Title + Memo of Parties + Statutory Opening + List of Dates + Facts (with inline annexure markers) + Deficiency / Defect / UTP / Product-Liability / Medical-Negligence pleadings + Cause of Action + Pecuniary and Territorial Jurisdiction + Limitation + Prayer + Verification + Affidavit + Index + List of Documents + accompanying applications |
 | **`verifier`** | `draft-v1.md` + `case-facts.md` + `case-config.md` + law PDFs | `verification-report.md` | Anti-hallucination + statutory-currency (CPA 1986 → 2019; *Forum* → *Commission*; CrPC → BNSS / IEA → BSA / Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019) + pecuniary-tier check + territorial-jurisdiction check + Section 69 limitation map + medical-negligence threshold discipline (*Jacob Mathew* / *Martin F. D'Souza* / *Kusum Sharma* / *V.P. Shantha*) + product-liability strand check (Sections 84 / 85 / 86) + unfair-trade-practice ingredient check (Section 2(47)) + appeal pre-deposit computation under Section 41 / 51 |
-| **`refiner`** | `draft-v1.md` + `verification-report.md` + `case-config.md` + `case-facts.md` | `draft-v2.md` + `draft-v2.docx` | Polish to Indian Commission formal register + internal numbering / cross-reference / annexure-marker consistency + privacy-firewall reversal (real values re-substituted from local mapping into final `.docx`) |
+| **`refiner`** | `draft-v1.md` + `verification-report.md` + `case-config.md` + `case-facts.md` | `draft-v2.md` + `draft-v2.docx` | Polish to Indian Commission formal register + internal numbering / cross-reference / annexure-marker consistency + resolves `[Placeholder]` labels from `case-facts.md` into `draft-v2.md` / `draft-v2.docx` |
 | **`overseer`** | `draft-v2.docx` + `case-facts.md` + `case-config.md` | `opposing-notes.md` + `final-draft.docx` | Opposing-counsel critique — weak deficiency narrative, missing *Jacob Mathew* threshold pleading, missing expert opinion in a medical complaint, broken Section 69 limitation, weak prayer, internal contradictions, *Spring Meadows* / *Achutrao Haribhau Khodwa* / *V.P. Shantha* / *Lucknow Development Authority v. M.K. Gupta* / *Common Cause* anchors |
 
 ---
@@ -175,6 +175,19 @@ git clone https://github.com/Wolfgangrush/indian-consumer-drafting.git indian-co
 
 Restart the Claude Desktop application. The plugin is auto-discovered on the next session start.
 
+### Prerequisites (`.docx` rendering — macOS, Linux, and Windows)
+
+Every stage pairs its `.md` output with a formatted `.docx` using `pandoc` and `python-docx`:
+
+- **Pandoc** — install via `brew install pandoc` (macOS), `winget install JohnMacFarlane.Pandoc` (Windows), or `sudo apt install pandoc` (Ubuntu/Debian).
+- **Python 3.9+ and `python-docx`** — declared in `pyproject.toml` and `requirements.txt`. Install from the plugin directory with:
+
+```bash
+pip install -r requirements.txt
+```
+
+The cross-platform helper `skills/_consumer_drafting_base/pair_md_to_docx.py` runs natively on macOS, Linux, and Windows PowerShell/CMD (`python skills/_consumer_drafting_base/pair_md_to_docx.py <output.md>`) without requiring `bash` on Windows (`pair_md_to_docx.sh` remains available for Unix shells).
+
 ### Anthropic Plugin Marketplace (when available)
 
 When the plugin lands on the Anthropic Plugin Marketplace, you will be able to install it from inside the application's plugin browser without `git`. Until then, the manual clone steps above are canonical.
@@ -198,7 +211,7 @@ In a Claude session, type:
 
 ## Your first pleading — step-by-step walkthrough
 
-Suppose you wish to draft a **medical-negligence complaint** before the State Consumer Disputes Redressal Commission, alleging deficiency of medical service by a treating doctor and a hospital, claiming compensation of ₹2.5 crore.
+Suppose you wish to draft a **medical-negligence complaint** before the State Consumer Disputes Redressal Commission, alleging deficiency of medical service by a treating doctor and a hospital, where the value of consideration paid for medical services is ₹75 lakh (within the State Commission's ₹50 lakh — ₹2 crore tier under the 2021 Jurisdiction Rules; compensation claimed is not added to determine pecuniary jurisdiction).
 
 ### Step 1 — create a case folder
 
@@ -206,17 +219,16 @@ Suppose you wish to draft a **medical-negligence complaint** before the State Co
 ~/Desktop/cases/
 └── medical-negligence-state-2026/
     ├── case-config.md         ← declares Commission tier + pecuniary value + medical-negligence character
-    ├── inputs/
-    │   ├── admission-card.pdf
-    │   ├── consent-form.pdf
-    │   ├── discharge-summary.pdf
-    │   ├── medical-records.pdf
-    │   ├── prescription-trail.pdf
-    │   ├── billing-statements.pdf
-    │   ├── second-opinion.pdf
-    │   ├── expert-medical-opinion.pdf
-    │   ├── correspondence-with-hospital.pdf
-    │   └── prior-notice-to-doctor.pdf
+    ├── admission-card.pdf
+    ├── consent-form.pdf
+    ├── discharge-summary.pdf
+    ├── medical-records.pdf
+    ├── prescription-trail.pdf
+    ├── billing-statements.pdf
+    ├── second-opinion.pdf
+    ├── expert-medical-opinion.pdf
+    ├── correspondence-with-hospital.pdf
+    ├── prior-notice-to-doctor.pdf
     └── laws/
         ├── consumer-protection-act-2019.pdf
         ├── cdrc-rules-2020.pdf
@@ -232,7 +244,8 @@ forum: "State Consumer Disputes Redressal Commission, Maharashtra (Mumbai Circui
 case_type: "medical-negligence-complaint"
 case_number_year: 2026
 pecuniary_tier: "state"           # district / state / national
-compensation_claimed_rupees: 25000000   # ₹2.5 crore
+consideration_paid_rupees: 7500000    # ₹75 lakh (value of consideration paid; determines pecuniary tier)
+compensation_claimed_rupees: 25000000   # ₹2.5 crore (compensation claimed; not added to pecuniary tier)
 deficiency_character: "medical-negligence"
 medical_procedure_date: "[Procedure-Date-Placeholder]"
 discharge_date: "[Discharge-Date-Placeholder]"
@@ -263,11 +276,11 @@ Open Claude Desktop, navigate to the case folder, and type:
 
 The pipeline runs:
 
-1. **Reader** reads every PDF in `inputs/`, builds `case-facts.md` with privacy-firewalled placeholder mapping, validates that all required statutes are in `laws/`.
+1. **Reader** reads every PDF in `<case-folder>/`, builds `case-facts.md` using `[Placeholder]` labels as a drafting aid (NOT a privacy control), and validates that all required statutes are in `laws/`.
 2. **Format** loads the `medical-negligence-complaint-draft` skill, reads `case-config.md`, builds `format-shell.md`.
 3. **Drafter** writes `draft-v1.md` and `draft-v1.docx`.
 4. **Verifier** reads `draft-v1.md` against `case-facts.md`, writes `verification-report.md`.
-5. **Refiner** applies the verification flags, polishes the prose, re-substitutes real values, writes `draft-v2.docx`.
+5. **Refiner** applies the verification flags, polishes the prose, resolves `[Placeholder]` labels, writes `draft-v2.md` and `draft-v2.docx`.
 6. **Overseer** reads `draft-v2.docx` with a hospital's-counsel lens, writes `opposing-notes.md` and `final-draft.docx`.
 
 The advocate now reviews `final-draft.docx` against `opposing-notes.md`, makes professional adjustments, applies court fee, signs the verification, swears the affidavit, and files.
@@ -283,8 +296,9 @@ Minimum fields:
 - `forum` — exact name of the Commission (e.g. *"District Consumer Disputes Redressal Commission, [bench city]"* / *"State Consumer Disputes Redressal Commission, Maharashtra"* / *"National Consumer Disputes Redressal Commission, New Delhi"*)
 - `case_type` — one of the ten supported case types
 - `case_number_year` — current year for case-number placeholder
-- `pecuniary_tier` — *"district"* (≤ ₹1 crore) / *"state"* (₹1 crore — ₹10 crore) / *"national"* (> ₹10 crore)
-- `compensation_claimed_rupees` — the value of the consideration paid + the compensation claimed
+- `pecuniary_tier` — *"district"* (consideration paid ≤ ₹50 lakh) / *"state"* (> ₹50 lakh — ₹2 crore) / *"national"* (> ₹2 crore), per the 2021 Jurisdiction Rules
+- `consideration_paid_rupees` — the value of the goods or services paid as consideration (determines pecuniary jurisdiction under Sections 34(1) / 47(1)(a)(i) / 58(1)(a)(i))
+- `compensation_claimed_rupees` — the compensation claimed in the prayer (not added when computing pecuniary jurisdiction under CPA 2019)
 - `deficiency_character` — *"deficiency-of-service"* / *"defect-in-goods"* / *"unfair-trade-practice"* / *"product-liability"* / *"medical-negligence"*
 - `cause_of_action_date` — date the cause of action arose (for Section 69 limitation)
 - `limitation_anchor` — Section 69 default; proviso-grounds where condonation is sought
@@ -300,7 +314,7 @@ Case-type-specific fields (for the relevant skill) layer on top of the minimum s
 The Verifier enforces several disciplines mandatory in Indian consumer-forum practice — see `skills/_drafting_common/SKILL.md` for the full discipline framework. Headline disciplines:
 
 - **Statute currency** — Consumer Protection Act 2019 (NOT the repealed Consumer Protection Act 1986); *Commission* nomenclature (NOT the legacy *Forum* term that the 1986 Act used and the 2019 Act displaced); New Drugs and Clinical Trials Rules 2019 (NOT the Drugs and Cosmetics Rules 1945) for clinical-trial consent; CrPC 1973 references converted to BNSS 2023; IEA 1872 references converted to BSA 2023
-- **Pecuniary-jurisdiction tier** — claim quantum cross-checked against the Section 34 / 47 / 58 thresholds (District ≤ ₹1 crore; State ₹1 crore — ₹10 crore; NCDRC > ₹10 crore — as amended by the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021; verify the current threshold before filing)
+- **Pecuniary-jurisdiction tier** — value of goods or services paid as consideration cross-checked against the Section 34(1) / 47(1)(a)(i) / 58(1)(a)(i) thresholds (District ≤ ₹50 lakh; State above ₹50 lakh — ₹2 crore; NCDRC > ₹2 crore — as amended by the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021; verify the current threshold before filing)
 - **Territorial-jurisdiction anchor** — Section 34(2) / 47(4) / 58(2) tested (opposite-party residence / cause-of-action / complainant residence)
 - **Section 69 limitation** — two years from cause-of-action; proviso-grounds for condonation pleaded with sufficient cause
 - **Medical-negligence threshold discipline** — *Jacob Mathew v. State of Punjab* (2005) 6 SCC 1 modified-Bolam standard; *Martin F. D'Souza v. Mohd. Ishfaq* (2009) 3 SCC 1 expert-opinion safeguard at the threshold; *Kusum Sharma v. Batra Hospital* (2010) 3 SCC 480 balanced-standard caution; *Indian Medical Association v. V.P. Shantha* (1995) 6 SCC 651 service-character anchor; *Spring Meadows Hospital v. Harjol Ahluwalia* (1998) 4 SCC 39 vicarious-liability anchor; *Achutrao Haribhau Khodwa v. State of Maharashtra* (1996) 2 SCC 634 *res ipsa loquitur* discipline
@@ -311,17 +325,14 @@ The Verifier enforces several disciplines mandatory in Indian consumer-forum pra
 
 ---
 
-## Privacy firewall — extra discipline for consumer / medical content
+## Confidentiality and placeholder labels — handling consumer / medical content
 
-Consumer and medical-negligence pleadings contain some of the most sensitive material an advocate handles — patient medical records, treating-doctor identity, hospital admission details, prescription histories, billing statements, product purchase invoices, complainant identity, opposite-party manufacturer identity, claim quantum, expert-opinion contents. The plugin's privacy discipline is therefore stricter than the generic discipline of sibling plugins:
+Consumer and medical-negligence pleadings contain some of the most sensitive material an advocate handles — patient medical records, treating-doctor identity, hospital admission details, prescription histories, billing statements, product purchase invoices, complainant identity, opposite-party manufacturer identity, claim quantum, expert-opinion contents. Be clear on how this plugin handles data:
 
-1. **Reader** substitutes every complainant name, every opposite-party name (treating doctor, hospital administrator, manufacturer, service provider, seller), every product name, every invoice number, every claim figure, every patient name, every medical-procedure particular, every prescription reference, and every complaint reference number with structural placeholders before downstream processing.
-2. The placeholder → real-value mapping is stored in the header of `case-facts.md` on the user's local machine **only**.
-3. **Format / Drafter / Verifier / Overseer** operate **only** on placeholder-substituted content. The underlying AI runtime never holds raw patient names or raw medical records.
-4. **Refiner** re-substitutes real values into the final `.docx`, strictly on the user's machine.
-5. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
-
-The user can verify the firewall by inspecting `case-facts.md` after the Reader runs — every party name appears as `[Complainant]` / `[OP-1]` / `[OP-2]`, every patient name as `[Patient-Placeholder]`, every product as `[Product-Placeholder]`. The mapping is in the header of the same file.
+1. **No automatic pseudonymisation:** This plugin does **not** pseudonymise or redact documents automatically. All case documents you load (including `case-facts.md` and `case-config.md`) are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures.
+2. **`[Placeholder]` labels are a drafting aid, NOT a privacy control:** Reader may label extracted entities with structural `[Placeholder]` tokens in `case-facts.md` while keeping the real-value mapping in the same file, which downstream agents (Format / Drafter / Verifier / Refiner / Overseer) also read.
+3. **Optional manual redaction before loading:** If client or patient confidentiality requires it, remove or mask client identifiers before loading documents into `<case-folder>/`. You can use the separate [pseudonymisation-gateway](https://github.com/Wolfgangrush/pseudonymisation-gateway) repository by hand for that as an optional manual step.
+4. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally to git.
 
 ---
 
@@ -357,7 +368,7 @@ Each plugin can be installed independently, each plugin's Rule 36 firewall is na
 
 ## Why this exists
 
-Indian consumer-protection practice currently has no open-source pleading-drafting infrastructure. The Consumer Protection Act 2019 replaced the 1986 Act, replaced *Forum* with *Commission*, restructured the pecuniary tiers, introduced a full product-liability scheme in Sections 82 to 87, codified mediation as a referral step under Section 37, brought e-commerce under express regulation through the Consumer Protection (E-Commerce) Rules 2020 + the Guidelines for Prevention and Regulation of Dark Patterns 2023, and changed the limitation rule (Section 69 — two years from the cause-of-action). A meaningful fraction of pleadings filed today still carry residual 1986-Act terminology, residual *Forum* references, residual mis-citation of repealed sections, and residual pecuniary-tier errors. A plugin that codifies the 2019-Act discipline plus the medical-negligence doctrine (*Jacob Mathew* / *Martin F. D'Souza* / *Kusum Sharma* / *V.P. Shantha*) plus the product-liability strand map plus the privacy firewall is the first piece of infrastructure that the Indian consumer-forum practice has had — the second piece is community contribution from advocates who file regularly in specific District / State / NCDRC benches and who deepen the bench-specific Practice Directions discipline.
+Indian consumer-protection practice currently has no open-source pleading-drafting infrastructure. The Consumer Protection Act 2019 replaced the 1986 Act, replaced *Forum* with *Commission*, restructured the pecuniary tiers, introduced a full product-liability scheme in Sections 82 to 87, codified mediation as a referral step under Section 37, brought e-commerce under express regulation through the Consumer Protection (E-Commerce) Rules 2020 + the Guidelines for Prevention and Regulation of Dark Patterns 2023, and changed the limitation rule (Section 69 — two years from the cause-of-action). A meaningful fraction of pleadings filed today still carry residual 1986-Act terminology, residual *Forum* references, residual mis-citation of repealed sections, and residual pecuniary-tier errors. A plugin that codifies the 2019-Act discipline plus the medical-negligence doctrine (*Jacob Mathew* / *Martin F. D'Souza* / *Kusum Sharma* / *V.P. Shantha*) plus the product-liability strand map is the first piece of infrastructure that the Indian consumer-forum practice has had — the second piece is community contribution from advocates who file regularly in specific District / State / NCDRC benches and who deepen the bench-specific Practice Directions discipline.
 
 Foreign legal-AI tools cannot fill this gap. The Consumer Protection Act 2019 is jurisdiction-specific; the medical-negligence threshold (the *Jacob Mathew* modified-Bolam standard) has Indian-specific contours; the pecuniary-tier amendments are issued by Indian notifications that foreign training data does not index at depth; the *Forum* → *Commission* nomenclature shift is an Indian doctrinal event that has no analogue in any other jurisdiction. The plugin opens that door.
 
@@ -365,7 +376,7 @@ Foreign legal-AI tools cannot fill this gap. The Consumer Protection Act 2019 is
 
 ## Roadmap
 
-- [x] **v0.1.0-alpha (current)** — universal consumer-pleading skeleton + 10 case-type skills + 6-agent pipeline + privacy firewall + Verifier disciplines + 0 bench-specific exemplars
+- [x] **v0.1.0-alpha (current)** — universal consumer-pleading skeleton + 10 case-type skills + 6-agent pipeline + Verifier disciplines + 0 bench-specific exemplars
 - [ ] **v0.1.x** — bug fixes, quality-gate iteration, language-register polish, formatting refinements driven by user feedback
 - [ ] **v0.x onward** — bench-specific Practice Direction calibration deepening per District Commission / State Commission / NCDRC bench, additional case-type skills (mediation reference under Section 37 / class-action complaint under Section 38(11) / restraint application against unfair terms in standard-form contracts under Section 49(1)(b) + Section 59(1)(b) / class-action UTP complaint), and procedural-rule updates as they arrive
 - [ ] **v1.0.0** — stable release after community-validated formatting and field-testing

@@ -34,8 +34,8 @@ Compose the actual pleading as a complete `.docx`. Single output file with Cause
 
 3. **Statutory opening** — case-type-specific. Examples:
    - District Commission complaint — *"This Complaint is filed under Section 35 read with Section 34 of the Consumer Protection Act 2019 and the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020, for the deficiency in service / defective goods / unfair trade practice particularised hereinafter, against the Opposite Parties named above."*
-   - State Commission complaint — *"This Complaint is filed under Section 47 of the Consumer Protection Act 2019 read with the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020, the value of the consideration paid as goods or services together with the compensation claimed exceeding ₹1 crore but not exceeding ₹10 crore."*
-   - NCDRC complaint — *"This Complaint is filed under Section 58 of the Consumer Protection Act 2019 read with the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020 and the National Consumer Disputes Redressal Commission (Practice and Procedure) Regulations, the value of the consideration paid as goods or services together with the compensation claimed exceeding ₹10 crore."*
+   - State Commission complaint — *"This Complaint is filed under Section 47 of the Consumer Protection Act 2019 read with the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020 and the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021, the value of the goods or services paid as consideration exceeding ₹50 lakh but not exceeding ₹2 crore."*
+   - NCDRC complaint — *"This Complaint is filed under Section 58 of the Consumer Protection Act 2019 read with the Consumer Protection (Consumer Disputes Redressal Commissions) Rules 2020, the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021, and the National Consumer Disputes Redressal Commission (Practice and Procedure) Regulations, the value of the goods or services paid as consideration exceeding ₹2 crore."*
    - Medical-negligence complaint — *"This Complaint is filed under Section 35 / 47 / 58 (per pecuniary tier) of the Consumer Protection Act 2019 read with Section 2(11) (deficiency) and Section 2(42) (service) of the Act, and read with the Indian Medical Council (Professional Conduct, Etiquette and Ethics) Regulations 2002, for the medical negligence and deficiency in medical service particularised hereinafter."*
    - Product-liability action — *"This product-liability action is filed under Section 83 read with Sections 82, 84, 85, 86 and 87 of the Consumer Protection Act 2019, against the Product Manufacturer / Product Service Provider / Product Seller for the harm caused by the defective product particularised hereinafter."*
    - UTP complaint — *"This Complaint is filed under Section 35 / 47 / 58 of the Consumer Protection Act 2019 read with Section 2(47) and Section 49 / Section 59 of the Act, for the unfair trade practice particularised hereinafter."*
@@ -57,7 +57,7 @@ Compose the actual pleading as a complete `.docx`. Single output file with Cause
 
 7. **Cause of Action** — short paragraph identifying when the cause of action arose, with the continuing-cause-of-action declaration where applicable, anchored to the date in `case-config.md`.
 
-8. **Pecuniary Jurisdiction** — paragraph stating the value of the consideration paid as goods or services together with the compensation claimed, mapping to the Section 34 / 47 / 58 tier and asserting that the Commission has the requisite pecuniary jurisdiction.
+8. **Pecuniary Jurisdiction** — paragraph stating the value of the goods or services paid as consideration (computed solely from consideration paid without adding compensation claimed, per Sections 34(1) / 47(1)(a)(i) / 58(1)(a)(i)), mapping to the Section 34 / 47 / 58 tier under the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021 (District ≤ ₹50 lakh / State > ₹50 lakh to ₹2 crore / NCDRC > ₹2 crore) and asserting that the Commission has the requisite pecuniary jurisdiction.
 
 9. **Territorial Jurisdiction** — paragraph anchored to Section 34(2) / 47(4) / 58(2): the Commission has territorial jurisdiction by reason of (a) the opposite party's residence / business / branch office, OR (b) the cause of action wholly or in part arose within the Commission's local jurisdiction, OR (c) the complainant resides or personally works for gain (Section 34(2) only — 2019 enlargement).
 
@@ -122,13 +122,15 @@ Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` 
 ### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
 
 ```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+
 # Step 1 — pandoc → .docx with locked Word styles
 pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
+  --reference-doc="${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
   --from=markdown+pipe_tables+raw_tex
 
 # Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
 ```
 
 Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**
@@ -153,9 +155,12 @@ When `draft-v1.docx` is written, the Drafter's job is complete. The advocate dec
 After writing **draft-v1** to the case folder, the Drafter MUST immediately invoke the shipped output-pairing helper on each `.md` artifact to produce a paired `.docx`:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.sh" <case-folder>/draft-v1.md
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.py" <case-folder>/draft-v1.md
 ```
 
-The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
+(On Windows PowerShell/CMD, use `python` instead of `python3` if `python3` is not aliased; when running outside Claude Code, ensure `CLAUDE_PLUGIN_ROOT` or `PLUGIN_ROOT` points to the plugin directory. On Unix shells, `pair_md_to_docx.sh` remains available as well.)
+
+The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
 
 **Hard rule:** the Drafter does NOT signal the next stage of the pipeline until every `.md` it has written carries a paired `.docx`. The Verifier (or the human reviewer) checks for this pairing and flags any orphan `.md`. (Documented as v0.2.2 OUTPUT-PAIRING DISCIPLINE in `_drafting_common/SKILL.md`; v0.2.3 makes the invocation explicit in this agent's prompt so the rule survives any failure of inherited-rule compliance.)

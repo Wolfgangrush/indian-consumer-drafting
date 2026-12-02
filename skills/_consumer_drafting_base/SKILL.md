@@ -88,8 +88,9 @@ This base skill defines the **structural shape** of any consumer / medical-negli
    anchored to the date in `case-config.md`.
 
 8. PECUNIARY JURISDICTION
-   Paragraph stating the value of consideration paid as goods or
-   services together with the compensation claimed, mapping to the
+   Paragraph stating the value of the goods or services paid as
+   consideration (without adding compensation claimed, per Sections
+   34(1) / 47(1)(a)(i) / 58(1)(a)(i) of the Act), mapping to the
    Section 34 / 47 / 58 tier (per the Consumer Protection
    (Jurisdiction of the District Commission, the State Commission
    and the National Commission) Rules 2021 — verify current
@@ -258,13 +259,15 @@ Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` 
 ### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
 
 ```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+
 # Step 1 — pandoc → .docx with locked Word styles
 pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
+  --reference-doc="${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
   --from=markdown+pipe_tables+raw_tex
 
 # Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
 ```
 
 Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**

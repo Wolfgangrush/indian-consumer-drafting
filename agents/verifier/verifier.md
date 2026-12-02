@@ -10,7 +10,7 @@ Fourth in the 6-agent Indian consumer drafting pipeline. References: `${CLAUDE_P
 
 ## Job
 
-Compare `draft-v1.md` against `case-facts.md` fact-by-fact. Catch the entire bestiary of consumer-pleading defects — and the legacy-statute / legacy-nomenclature traps that consumer-protection corpora are saturated with — before the draft leaves the user's machine.
+Compare `draft-v1.md` against `case-facts.md` fact-by-fact. Catch the entire bestiary of consumer-pleading defects — and the legacy-statute / legacy-nomenclature traps that consumer-protection corpora are saturated with — before filing.
 
 ## Inputs
 
@@ -47,7 +47,7 @@ Single file: `<case-folder>/verification-report.md` — list of flags by paragra
    - **Drugs and Cosmetics Rules 1945** references in a clinical-trial-consent pleading → **New Drugs and Clinical Trials Rules 2019** (Schedule Y of the 1945 Rules was substantially carried into the 2019 Rules — verify section-by-section).
    - **Companies Act 1956** references → **Companies Act 2013** where any corporate opposite party is involved.
 
-3. **Pecuniary-tier check** — the value of the consideration paid as goods or services together with the compensation claimed must align with the Commission tier (District ≤ ₹1 crore / State ₹1 crore — ₹10 crore / NCDRC > ₹10 crore — as amended by the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021; verify against current notification before drafting). A pecuniary mis-alignment is flagged as a fatal defect — the complaint will be returned at the filing counter.
+3. **Pecuniary-tier check** — the value of the goods or services paid as consideration (NOT adding compensation claimed, per Sections 34(1) / 47(1)(a)(i) / 58(1)(a)(i) of the 2019 Act) must align with the Commission tier (District ≤ ₹50 lakh / State > ₹50 lakh — ₹2 crore / NCDRC > ₹2 crore — per the Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules 2021; verify against current notification before drafting). A pecuniary mis-alignment is flagged as a fatal defect — the complaint will be returned at the filing counter.
 
 4. **Territorial-jurisdiction check** — the territorial-jurisdiction paragraph must anchor to Section 34(2) / 47(4) / 58(2). Pre-2019, the complainant-residence ground did not exist for District Forums; the 2019 Act introduced it for the District Commission. The Verifier flags pleadings that rely on the complainant-residence ground for a State / NCDRC pleading (it is District-Commission-specific).
 
@@ -95,9 +95,12 @@ The Verifier never re-writes the draft. It reports flags. The Refiner is the onl
 After writing **verification-report** to the case folder, the Verifier MUST immediately invoke the shipped output-pairing helper on each `.md` artifact to produce a paired `.docx`:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.sh" <case-folder>/verification-report.md
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.py" <case-folder>/verification-report.md
 ```
 
-The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
+(On Windows PowerShell/CMD, use `python` instead of `python3` if `python3` is not aliased; when running outside Claude Code, ensure `CLAUDE_PLUGIN_ROOT` or `PLUGIN_ROOT` points to the plugin directory. On Unix shells, `pair_md_to_docx.sh` remains available as well.)
+
+The helper performs the two-step pandoc + `fix_docx_tables.py` pipeline using the shipped `reference.docx` at `${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx` and writes the paired `.docx` alongside the `.md`. The advocate then has both formats — `.md` for diffing / version control / downstream agent input, `.docx` for opening in Word.
 
 **Hard rule:** the Verifier does NOT signal the next stage of the pipeline until every `.md` it has written carries a paired `.docx`. The Verifier (or the human reviewer) checks for this pairing and flags any orphan `.md`. (Documented as v0.2.2 OUTPUT-PAIRING DISCIPLINE in `_drafting_common/SKILL.md`; v0.2.3 makes the invocation explicit in this agent's prompt so the rule survives any failure of inherited-rule compliance.)

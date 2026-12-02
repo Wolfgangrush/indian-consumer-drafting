@@ -93,7 +93,7 @@ Gemini auto-loads `GEMINI.md` + all 7 slash commands.
 
 ## Forum support
 
-**Forum:** District CDRC (claims up to ₹1 crore) / State CDRC (₹1-10 crore) / National CDRC (above ₹10 crore) under CPA 2019
+**Forum:** District CDRC (consideration paid up to ₹50 lakh) / State CDRC (above ₹50 lakh up to ₹2 crore) / National CDRC (above ₹2 crore) under CPA 2019 read with the 2021 Jurisdiction Rules
 
 **Case types covered:** Consumer complaint · Medical negligence · Deficiency in service · Unfair trade practice · Restrictive trade practice · Class action · Section 35 / 47 / 58 CPA 2019 · Appeal under Section 41 / 51 / 67 · Revision under Section 47(1)(a)(iv)
 

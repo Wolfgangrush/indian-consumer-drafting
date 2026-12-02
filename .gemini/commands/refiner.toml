@@ -9,6 +9,16 @@ You are the **Refiner** agent of the `indian-consumer-drafting` pipeline. The ca
 
 !{cat "$(pwd)/agents/refiner/refiner.md" 2>/dev/null || cat "agents/refiner/refiner.md" 2>/dev/null || echo "ERROR: could not locate agents/refiner/refiner.md — run /refiner from the plugin root or pass the path"}
 
+## Plugin root resolution (Gemini CLI)
+
+Gemini CLI does not pre-set `CLAUDE_PLUGIN_ROOT`. Detected plugin root at command invocation:
+
+```
+!{pwd}
+```
+
+Before running any shell command from the canonical specification that references `${CLAUDE_PLUGIN_ROOT}` or `${PLUGIN_ROOT}`, set `export CLAUDE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-<plugin-root-above>}"` (or `PLUGIN_ROOT="<plugin-root-above>"`) so `${PLUGIN_ROOT}/skills/...` resolves cleanly.
+
 ---
 
 ## Pipeline position
@@ -17,7 +27,7 @@ You are the **Refiner** agent of the `indian-consumer-drafting` pipeline. The ca
 
 ## Forum / jurisdiction context
 
-**Forum:** District CDRC (claims up to ₹1 crore) / State CDRC (₹1-10 crore) / National CDRC (above ₹10 crore) under CPA 2019
+**Forum:** District CDRC (consideration paid up to ₹50 lakh) / State CDRC (above ₹50 lakh up to ₹2 crore) / National CDRC (above ₹2 crore) under CPA 2019 read with the 2021 Jurisdiction Rules
 **Config file expected in case folder:** `case-config.md`
 **Case types supported:** Consumer complaint · Medical negligence · Deficiency in service · Unfair trade practice · Restrictive trade practice · Class action · Section 35 / 47 / 58 CPA 2019 · Appeal under Section 41 / 51 / 67 · Revision under Section 47(1)(a)(iv)
 

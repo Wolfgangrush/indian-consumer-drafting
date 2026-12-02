@@ -1,20 +1,19 @@
 ---
 name: _drafting_common
-description: Shared reference for all 10 consumer / medical-negligence / product-liability / unfair-trade-practice / consumer-appeal drafting skills. Holds the anti-pollution rules, the consumer privacy firewall protocol (complainant names + opposite-party names — including treating-doctor / hospital / manufacturer / service-provider — product names + invoice numbers + medical-procedure particulars + claim figures substituted with placeholders before downstream AI processing; real-value re-substitution local-only in the Refiner step), the AI-style-marker blacklist, citation discipline, statutory currency rules (Consumer Protection Act 1986 → 2019 transition, Forum → Commission nomenclature, CrPC → BNSS, IEA → BSA, Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019, Companies Act 1956 → 2013), the medical-negligence threshold doctrine (Jacob Mathew / Martin F. D'Souza / Kusum Sharma / V.P. Shantha / Spring Meadows / Achutrao Haribhau Khodwa), the product-liability strand map (Sections 84 / 85 / 86 / 87 of the 2019 Act), the unfair-trade-practice ingredient map (Section 2(47) — eight categories), the pecuniary-tier rule (District ≤ ₹1 crore / State ₹1 crore — ₹10 crore / NCDRC > ₹10 crore), the territorial-jurisdiction rule (Sections 34(2) / 47(4) / 58(2)), the Section 69 limitation rule (two years from cause-of-action, condonation under the proviso), the appeal pre-deposit rule (Section 41 / 51), and the Lucknow Development Authority v. M.K. Gupta statutory-authority-as-service-provider doctrine. NOT invoked directly — referenced from every case-type skill in this plugin.
+description: Shared reference for all 10 consumer / medical-negligence / product-liability / unfair-trade-practice / consumer-appeal drafting skills. Holds the anti-pollution rules, confidentiality guidance (loaded case documents and case-facts.md are sent to the AI model you use — Claude or Gemini — and [Placeholder] labels are a drafting aid, NOT a privacy control), the AI-style-marker blacklist, citation discipline, statutory currency rules (Consumer Protection Act 1986 → 2019 transition, Forum → Commission nomenclature, CrPC → BNSS, IEA → BSA, Drugs Rules 1945 → New Drugs and Clinical Trials Rules 2019, Companies Act 1956 → 2013), the medical-negligence threshold doctrine (Jacob Mathew / Martin F. D'Souza / Kusum Sharma / V.P. Shantha / Spring Meadows / Achutrao Haribhau Khodwa), the product-liability strand map (Sections 84 / 85 / 86 / 87 of the 2019 Act), the unfair-trade-practice ingredient map (Section 2(47) — eight categories), the pecuniary-tier rule (District ≤ ₹50 lakh / State > ₹50 lakh — ₹2 crore / NCDRC > ₹2 crore under the 2021 Jurisdiction Rules, measured by value of consideration paid), the territorial-jurisdiction rule (Sections 34(2) / 47(4) / 58(2)), the Section 69 limitation rule (two years from cause-of-action, condonation under the proviso), the appeal pre-deposit rule (Section 41 / 51), and the Lucknow Development Authority v. M.K. Gupta statutory-authority-as-service-provider doctrine. NOT invoked directly — referenced from every case-type skill in this plugin.
 allowed-tools: Read
 ---
 
 # `_drafting_common` — shared consumer drafting infrastructure
 
-## Privacy firewall
+## Confidentiality and placeholder labels
 
-Consumer and medical-negligence pleadings routinely contain highly sensitive material — patient medical records, treating-doctor identity, hospital admission and discharge particulars, prescription histories, billing statements, product purchase invoices, complainant identity, opposite-party manufacturer identity, claim quantum, expert-opinion contents, insurance policy numbers, payment gateway references. The plugin's privacy discipline:
+Consumer and medical-negligence pleadings routinely contain highly sensitive material — patient medical records, treating-doctor identity, hospital admission and discharge particulars, prescription histories, billing statements, product purchase invoices, complainant identity, opposite-party manufacturer identity, claim quantum, expert-opinion contents, insurance policy numbers, payment gateway references. Confidentiality posture:
 
-1. **Reader** substitutes every complainant name, every opposite-party name, every treating-doctor name, every hospital / clinical-establishment name, every product name, every invoice / order-ID number, every claim figure, every patient name, every medical-procedure particular, every prescription reference, every complaint reference number, and every expert-opinion author with structural placeholders before downstream processing.
-2. The placeholder → real-value mapping is stored in the header of `case-facts.md` on the user's local machine **only**.
-3. **Format / Drafter / Verifier / Overseer** operate **only** on placeholder-substituted content. The underlying AI runtime never holds raw patient names or raw medical records.
-4. **Refiner** re-substitutes real values into the final `.docx`, strictly on the user's machine.
-5. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
+1. **No automatic pseudonymisation:** This plugin does **not** pseudonymise or redact documents automatically. Case documents you load (including `case-facts.md` and `case-config.md`) are sent to the AI model you use (Claude or Gemini), and the model sees real names, numbers, and figures.
+2. **`[Placeholder]` labels are a drafting aid, NOT a privacy control:** Reader may label extracted entities with structural `[Placeholder]` tokens in `case-facts.md`, while storing the real-value mapping in the same file, which downstream agents (Format / Drafter / Verifier / Refiner / Overseer) also read.
+3. **Optional manual redaction before loading:** If confidentiality requires it, remove or mask client and patient identifiers before loading documents into `<case-folder>/`. The separate `pseudonymisation-gateway` repository can be used by hand for that as an optional manual step.
+4. `.gitignore` excludes `case-facts.md` and `case-config.md` so they cannot be committed accidentally.
 
 ## AI-style-marker blacklist
 
@@ -216,13 +215,15 @@ Facts and Grounds paragraphs use **BOLD NUMBERS**: `**1.**`, `**2.**`, `**3.**` 
 ### Two-step pandoc command (Step 2 is NON-NEGOTIABLE)
 
 ```bash
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+
 # Step 1 — pandoc → .docx with locked Word styles
 pandoc draft-v1.md -o draft-v1.docx \
-  --reference-doc="${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
+  --reference-doc="${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx" \
   --from=markdown+pipe_tables+raw_tex
 
 # Step 2 — force table column widths
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/fix_docx_tables.py" draft-v1.docx
 ```
 
 Step 2 forces column widths on every table — 5-col (Sr.No / Annx / Particulars / Date / Pgs) = 8/8/60/14/10; 4-col = 10/10/65/15; 3-col = 10/75/15; 2-col Dates–Events = 18/82. Locks first-row bold + centered + vertically-centered cells. **Skipping the fix script reproduces the v0.2.0 Index-table defect (Sr.No / Annx columns stacking vertically).**
@@ -250,21 +251,25 @@ When `draft-v1.docx` is written, the Drafter's job is complete. The advocate dec
 
 ### How to produce the paired `.docx`
 
-Every agent runs the shipped helper script as its final post-`.md`-write step:
+Every agent runs the shipped cross-platform helper script as its final post-`.md`-write step:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.sh" <output.md>
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.py" <output.md>
 ```
 
+(On Windows PowerShell/CMD, use `python` instead of `python3` if `python3` is not aliased; on Unix shells, `pair_md_to_docx.sh` also remains available.)
+
 The helper:
-1. Resolves the reference.docx in `${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx`
+1. Resolves the reference.docx in `${PLUGIN_ROOT}/skills/_consumer_drafting_base/reference.docx`
 2. Runs pandoc with `--reference-doc` and `--from=markdown+pipe_tables+raw_tex` to produce the `.docx`
 3. Runs the shipped `fix_docx_tables.py` to force column widths on every table
 
 For overriding (e.g., a per-case-folder reference.docx), pass the reference.docx as the second argument:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.sh" \
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(pwd)}"
+python3 "${PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.py" \
     <output.md> <case-folder>/reference.docx
 ```
 
@@ -279,4 +284,4 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/_consumer_drafting_base/pair_md_to_docx.sh" \
 | Refiner | `draft-v2.md` | `draft-v2.docx` |
 | Overseer | `opposing-notes.md` + `final-draft.md` | `opposing-notes.docx` + `final-draft.docx` |
 
-Every agent calls `pair_md_to_docx.sh` once for each `.md` it writes. Skipping this step leaves the advocate with `.md` files that cannot be opened natively in Word.
+Every agent calls `pair_md_to_docx.py` (or `pair_md_to_docx.sh` on Unix) once for each `.md` it writes. Skipping this step leaves the advocate with `.md` files that cannot be opened natively in Word.
